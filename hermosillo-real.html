@@ -1,0 +1,243 @@
+<title>Radar Gastronómico — Datos reales (Google Maps)</title>
+<style>
+  :root{
+    --bg:#0F1216;--panel:#171B21;--panel2:#1E242C;--line:#262E38;
+    --hi:#F3F5F7;--mid:#9CA7B3;--dim:#606C79;--accent:#FF2E7E;--accent2:#2DD4BF;
+    --up:#34D399;--down:#FF6B6B;--warn:#F4B740;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+    --sans:"Inter","Helvetica Neue","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 85% -5%,rgba(255,46,126,.10),transparent 60%),radial-gradient(900px 500px at -5% 10%,rgba(45,212,191,.07),transparent 55%),var(--bg);color:var(--hi);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.45}
+  .app{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
+  header.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 22px;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{margin:6px 0 6px;font-size:29px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--mid);font-size:14px;max-width:62ch}
+  .badges{display:flex;flex-wrap:wrap;gap:8px}
+  .badge{font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mid);white-space:nowrap}
+  .badge.live{border-color:rgba(52,211,153,.35);color:var(--up);background:rgba(52,211,153,.07)}
+  .badge.src{border-color:rgba(56,189,248,.35);color:#7DD3FC;background:rgba(56,189,248,.07)}
+  .filters{position:sticky;top:0;z-index:20;margin:18px -22px 0;padding:13px 22px;background:rgba(15,18,22,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .frow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .frow:last-child{margin-bottom:0}
+  .flabel{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);font-weight:700;min-width:70px}
+  .chip{font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mid);cursor:pointer;transition:.14s;white-space:nowrap}
+  .chip:hover{border-color:var(--accent);color:var(--hi)}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+  .seg button{border:0;background:transparent;color:var(--mid);font-size:12.5px;font-weight:600;padding:6px 14px;cursor:pointer;font-family:inherit}
+  .seg button.active{background:var(--accent2);color:#04231f}
+  .chip:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .count{color:var(--mid);font-size:12.5px;font-family:var(--mono)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:20px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 16px}
+  .kpi .kl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);font-weight:700}
+  .kpi .kv{font-size:27px;font-weight:800;font-family:var(--mono);letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+  .kpi .ks{font-size:11.5px;color:var(--mid);margin-top:3px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+  .card.wide{grid-column:1/-1}
+  .card h2{margin:0 0 2px;font-size:15px;font-weight:700}
+  .card .desc{margin:0 0 13px;font-size:12.5px;color:var(--mid)}
+  .rank{display:flex;flex-direction:column;gap:9px}
+  .rrow{display:grid;grid-template-columns:22px 1fr auto auto;gap:9px;align-items:center}
+  .rrow .rnk{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right}
+  .rrow .rname{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rrow .rmeta{font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rrow .rval{font-family:var(--mono);font-size:13px;font-weight:700;text-align:right}
+  .rbar{grid-column:2/-1;height:6px;border-radius:4px;background:var(--panel2);overflow:hidden;margin-top:-3px}
+  .rbar>i{display:block;height:100%;border-radius:4px}
+  .mv{font-family:var(--mono);font-size:11.5px;font-weight:700;white-space:nowrap}
+  .mv.up{color:var(--up)}.mv.down{color:var(--down)}.mv.flat{color:var(--dim)}.mv.new{color:var(--warn)}
+  .chip2{font-size:10.5px;padding:2px 7px;border-radius:5px;background:var(--panel2);color:var(--mid);border:1px solid var(--line)}
+  .tablewrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+  table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:720px}
+  thead th{position:sticky;top:0;background:var(--panel2);text-align:right;padding:10px 12px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mid);font-weight:700;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line)}
+  thead th:first-child,tbody td:first-child,thead th.l,tbody td.l{text-align:left}
+  thead th.up::after{content:" ▲";color:var(--accent)}thead th.down::after{content:" ▼";color:var(--accent)}
+  tbody td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+  tbody td.name{font-family:var(--sans);font-weight:600;white-space:normal}
+  tbody tr:hover{background:var(--panel2)}
+  .note{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:12.5px;color:var(--mid);margin-top:14px}
+  .note b{color:var(--hi)}
+  footer{margin-top:24px;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font-size:12px}
+  footer b{color:var(--mid)}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}h1{font-size:23px}}
+</style>
+
+<div class="app" id="app"></div>
+
+<script>window.REAL_DATA={"city":"hermosillo","label":"Hermosillo, Sonora","kicker":"Hermosillo, Sonora","hasAreas":false,"date":"2026-07-13","prevDate":null,"weeks":1,"areas":["Hermosillo"],"tipos":["Americana","Bar","Cervecería / Pub","Coctelería","Italiana","Japonesa","Mexicana","Recinto para eventos","Restaurante (otro)","Steakhouse"],"venues":[{"name":"Mochomos Fusión Sonorense","area":"Hermosillo","category":"Restaurante","tipo":"Bar","gcat":"Bar restaurante","address":"Bulevar José María Morelos 647","rating":4.8,"rank":1,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":100},{"name":"Casa Nostra","area":"Hermosillo","category":"Restaurante","tipo":"Italiana","gcat":"Restaurante italiano","address":"Gral. Salvador Alvarado 52","rating":4.7,"rank":2,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":94},{"name":"Palominos Río | Restaurante de cortes","area":"Hermosillo","category":"Restaurante","tipo":"Steakhouse","gcat":"Restaurante especializado en filetes","address":"C. Galeana 72","rating":4.6,"rank":3,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":87},{"name":"Quiriego Restaurante","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"C. Marsella 45","rating":4.7,"rank":4,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":88},{"name":"Sonora Grill Hermosillo","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Fiesta Americana, Blvd. Fco. Eusebio Kino 369 A","rating":4.7,"rank":5,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":85},{"name":"El Marcos Hermosillo","area":"Hermosillo","category":"Restaurante","tipo":"Bar","gcat":"Bar restaurante","address":"Edificio Galerías, Blvd Colosio, Blvd. Solidaridad esquina-Loc 8, LT Negoplaza","rating":4.5,"rank":6,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":75},{"name":"Sal de Jade","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Av. Luis Donaldo Colosio Murrieta 312","rating":4.5,"rank":7,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":73},{"name":"La Cura HMO","area":"Hermosillo","category":"Restaurante","tipo":"Mexicana","gcat":"Marisquería","address":"Av Veracruz 77","rating":4.6,"rank":8,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":73},{"name":"Bistro Restaurante","area":"Hermosillo","category":"Restaurante","tipo":"Italiana","gcat":"Restaurante italiano","address":"C. Guerrero 115","rating":4.6,"rank":9,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":70},{"name":"CASONA OBREGÓN 55","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Calle Gral Álvaro Obregón 55","rating":4.7,"rank":10,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":71},{"name":"Santo Olivo Restaurante","area":"Hermosillo","category":"Restaurante","tipo":"Italiana","gcat":"Restaurante italiano","address":"Blvd. Luis Donaldo Colosio Murrieta 803","rating":4.4,"rank":11,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":58},{"name":"El Farallón Hermosillo","area":"Hermosillo","category":"Restaurante","tipo":"Mexicana","gcat":"Marisquería","address":"Bulevar José María Morelos 307","rating":4.5,"rank":12,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":58},{"name":"Mariscos Los Arbolitos de Cajeme - Solidaridad","area":"Hermosillo","category":"Restaurante","tipo":"Mexicana","gcat":"Marisquería","address":"Blvd. Solidaridad 201","rating":4.7,"rank":13,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":62},{"name":"Santos Grill Centenario","area":"Hermosillo","category":"Restaurante","tipo":"Steakhouse","gcat":"Parrilla","address":"Santos Grill, esq Marsella 62,Centenario,, Blvd. Miguel Hidalgo","rating":4.7,"rank":14,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":59},{"name":"El Leñador","area":"Hermosillo","category":"Restaurante","tipo":"Steakhouse","gcat":"Parrilla","address":"Av. Luis Donaldo Colosio Murrieta 168","rating":4.5,"rank":15,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":50},{"name":"Music Zone","area":"Hermosillo","category":"Bar","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Pabellón Reforma, Av Cultura 81-Int. K-4","rating":4.6,"rank":11,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":65},{"name":"Restaurant La Zarzuela \"La Casa del Cordero\"","area":"Hermosillo","category":"Restaurante","tipo":"Mexicana","gcat":"Restaurante mexicano","address":"Blvd. Jesús García Morales 306","rating":4.7,"rank":17,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":51},{"name":"Marifran Cocina Casual","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"83200","rating":4.5,"rank":18,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":41},{"name":"Fonda de Hermosillo - Restaurante en Hermosillo","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Blvd. Fco. Eusebio Kino 353","rating":4.6,"rank":19,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":42},{"name":"La Siesta Restaurant Steak","area":"Hermosillo","category":"Restaurante","tipo":"Steakhouse","gcat":"Restaurante especializado en filetes","address":"MOTEL LA SIESTA, Blvd. Fco. Eusebio Kino 185","rating":4.6,"rank":20,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":39},{"name":"Punto Cardinal Restaurant Bar & Grill","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Blvd. Gomez Farías, León Guzmán 23 Esquina","rating":4.6,"rank":21,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":36},{"name":"Cecina Mr. Toto","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Bulevar José María Morelos 10","rating":4.6,"rank":22,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":33},{"name":"Árbol de Vida","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Avenida Álvaro Obregón y Garmendia, Local 182 C y D","rating":4.6,"rank":23,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":30},{"name":"Restaurante La Tinto","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Blvd. Fco. Eusebio Kino S/N","rating":4.6,"rank":24,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":27},{"name":"Néctar","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante familiar","address":"Av Centenario Sur 70","rating":4.8,"rank":25,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":31},{"name":"Sweet and Fit - Hermosillo","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Calle Dr Paliza 64, LT Esqueda, entre Marsella y Campodonico","rating":4.9,"rank":26,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":32},{"name":"El Dorado","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Av. Luis Donaldo Colosio Murrieta 137","rating":4.3,"rank":27,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":9},{"name":"Barbarena","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Blvd. Juan Navarrete Ext 154 Q","rating":4.6,"rank":28,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":16},{"name":"Swiss Haus","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"3 cuadras a espaldas de Catedral, Av. Dr. Paliza 62","rating":4.6,"rank":29,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":13},{"name":"Zagros Torre Hermosillo","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante de alta cocina","address":"Blvd. Fco. Eusebio Kino 309","rating":4.5,"rank":30,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":7},{"name":"Steaks Del Herradero","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Blvd. Miguel Hidalgo 75","rating":4.6,"rank":31,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":10},{"name":"Restaurante Elba","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Av Cultura 81","rating":4.4,"rank":32,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":3},{"name":"Onza Restaurante","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Reyes 24. Col. San Benito, C.P. 83190 Reyes 24","rating":4.6,"rank":33,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":10},{"name":"Tacos de Armando","area":"Hermosillo","category":"Restaurante","tipo":"Restaurante (otro)","gcat":"Restaurante","address":"Bv. Justo Sierra 21","rating":4.7,"rank":34,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":14},{"name":"Güeros Restaurant","area":"Hermosillo","category":"Restaurante","tipo":"Mexicana","gcat":"Marisquería","address":"Blvd. Solidaridad 970","rating":4.6,"rank":35,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":10},{"name":"Masamune Japonesa • Omakase","area":"Hermosillo","category":"Restaurante","tipo":"Japonesa","gcat":"Restaurante japonés","address":"esq. Campodónico. Plaza Punto Setenta, Blvd. Miguel Hidalgo 70-P","rating":5,"rank":36,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":24},{"name":"London Pub","area":"Hermosillo","category":"Bar","tipo":"Cervecería / Pub","gcat":"Pub","address":"Av. Tamaulipas 11","rating":4.6,"rank":1,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":93},{"name":"RULETERO BAR","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. José María Mendoza 419","rating":4.5,"rank":2,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":87},{"name":"Tropiconga","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. Nuevo León 41","rating":4.6,"rank":3,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":87},{"name":"Bar La Verbena","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"C. Pino Suárez 106","rating":4.5,"rank":4,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":81},{"name":"La Ruina Bar","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Blvd. Fco. Eusebio Kino 9001","rating":4.9,"rank":5,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":92},{"name":"Tropical Bar","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Callejo, Av. José María Mendoza 94","rating":4.5,"rank":6,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":75},{"name":"Cerveceria 19 (Suc. Morelos)","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Bulevar José María Morelos 242","rating":4.3,"rank":7,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":66},{"name":"BAR EL CAMPO","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Cuernavaca 32","rating":4.5,"rank":8,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":70},{"name":"BAR LA BOHEMIA","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"C. Comonfort 4","rating":4.5,"rank":9,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":67},{"name":"EL CARDÓN","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Bulevar José María Morelos 281","rating":4.5,"rank":10,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":64},{"name":"Billarama Hermosillo","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. Plutarco Elías Calles 110","rating":4.7,"rank":12,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":65},{"name":"La Habana","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Blvd. Agustín de Vildósola 351","rating":4.5,"rank":13,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":55},{"name":"La Barra Hidalgo","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Garmendia 193 y, Av. Obregón","rating":4.5,"rank":14,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":53},{"name":"ROOT BEER HITS","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av Gaston Madrid 58 A","rating":4.8,"rank":15,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":60},{"name":"Root Beer Hits","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar restaurante","address":"Blvd. Miguel Hidalgo","rating":4.6,"rank":16,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":50},{"name":"LA CENTRAL \"GANDARITA\"","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Mariano Abasolo 24, entre Serdán y Avenida Chihuahua","rating":4.5,"rank":17,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":44},{"name":"La Chila Cantina","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. Nuevo León 58","rating":4.3,"rank":18,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":34},{"name":"La Gloriosa Stage Bar","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av Veracruz 50","rating":4.5,"rank":20,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":35},{"name":"La Gran Casona Hermosillo","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"C. Benito Juárez 165","rating":3.9,"rank":22,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":9},{"name":"Ágora Jardín Bohemio","area":"Hermosillo","category":"Bar","tipo":"Recinto para eventos","gcat":"Recinto para eventos","address":"Av. Sufragio Efectivo 34","rating":4.4,"rank":23,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":23},{"name":"CLUB OBREGON","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. Obregón 22","rating":4.4,"rank":24,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":21},{"name":"BAR COPACABANA","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. Monterrey 11","rating":4.2,"rank":25,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":11},{"name":"GERONIMO BAR","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Roberto Romero 203","rating":4.5,"rank":26,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":18},{"name":"Asadero 33 Grill & Beer","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. Nuevo León 33","rating":4.6,"rank":27,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":19},{"name":"Buqui Bichi Sucursal Morelos","area":"Hermosillo","category":"Bar","tipo":"Cervecería / Pub","gcat":"Cervecería artesanal","address":"Plaza Graciela, Bulevar José María Morelos 701","rating":4.6,"rank":28,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":16},{"name":"Pistones Garage HMO","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar restaurante","address":"Calle Av. Rosales No. 108","rating":4.4,"rank":29,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":6},{"name":"Club Juarez Cantina","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"C. Benito Juárez 94, entre morelia y Dr. Noriega","rating":4.3,"rank":30,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":0},{"name":"Casa Oaxaca","area":"Hermosillo","category":"Bar","tipo":"Recinto para eventos","gcat":"Recinto para eventos","address":"Av. Oaxaca 48","rating":4.5,"rank":31,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":7},{"name":"Holy Cow! Burger & Beer Joint - Kino","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar restaurante","address":"Blvd. Fco. Eusebio Kino 177-C","rating":4.5,"rank":33,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":7},{"name":"Julian's Bar","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar restaurante","address":"Calle Gral Piña 46","rating":4.7,"rank":34,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":14},{"name":"Rodeo Country House","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Boulevard, De los Ganaderos 1000","rating":4.7,"rank":35,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":14},{"name":"Ambar Restobar","area":"Hermosillo","category":"Bar","tipo":"Cervecería / Pub","gcat":"Pub restaurante","address":"Blvd. Miguel Hidalgo 70","rating":5,"rank":36,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":24},{"name":"Sonora Steak HOUSE","area":"Hermosillo","category":"Bar","tipo":"Steakhouse","gcat":"Restaurante especializado en filetes","address":"Blvd. Fco. Eusebio Kino 914","rating":4.7,"rank":39,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":14},{"name":"Bar Bonanza","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Av. José San Healy 337","rating":4.5,"rank":40,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":7},{"name":"Bribón","area":"Hermosillo","category":"Bar","tipo":"Coctelería","gcat":"Coctelería","address":"Blvd. Fco. Eusebio Kino 183","rating":4.6,"rank":42,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":10},{"name":"Holy Cow, Burger & Beer Joint, Sucursal Colosio","area":"Hermosillo","category":"Bar","tipo":"Americana","gcat":"Hamburguesería","address":"Av. Luis Donaldo Colosio Murrieta 409","rating":4.4,"rank":43,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":3},{"name":"Cerveceria 19 (Suc. Colosio)","area":"Hermosillo","category":"Bar","tipo":"Bar","gcat":"Bar","address":"Blvd. Luis Donaldo Colosio Murrieta","rating":4.3,"rank":44,"rankPrev":null,"rankDelta":null,"ratingPrev":null,"ratingDelta":null,"isNew":false,"pop":0}]};</script>
+<script>
+const D = window.REAL_DATA;
+const app = document.getElementById('app');
+if (!D) {
+  app.innerHTML = '<p style="color:#9CA7B3;font-family:sans-serif;padding:40px">No hay datos. Corre <code>node scrape.js</code> y luego <code>node build.js</code>.</p>';
+} else { boot(); }
+
+function boot(){
+  const state = { area:new Set(), cat:'todos', tipo:new Set(), sort:'rank', dir:1 };
+  const fmt = n => n==null?'—':n;
+  const stars = r => r==null?'—':r.toFixed(1)+'★';
+  function moverBadge(v){
+    if(v.isNew) return '<span class="mv new">● nuevo</span>';
+    if(v.rankDelta==null) return '<span class="mv flat">–</span>';
+    if(v.rankDelta>0) return '<span class="mv up">▲ '+v.rankDelta+'</span>';
+    if(v.rankDelta<0) return '<span class="mv down">▼ '+Math.abs(v.rankDelta)+'</span>';
+    return '<span class="mv flat">=</span>';
+  }
+  function filtered(){
+    return D.venues.filter(v=>
+      (state.area.size===0||state.area.has(v.area))&&
+      (state.cat==='todos'||v.category===state.cat)&&
+      (state.tipo.size===0||state.tipo.has(v.tipo)));
+  }
+
+  // --- layout ---
+  const collecting = D.weeks<2;
+  app.innerHTML = `
+    <header class="top">
+      <div>
+        <div class="kicker">Radar Gastronómico · ${D.kicker}</div>
+        <h1>Popularidad real por <span>ranking</span> de Google Maps</h1>
+        <p class="sub">Datos públicos de Google Maps recolectados por semana. El ranking y su movimiento revelan qué lugares y cocinas están subiendo.</p>
+      </div>
+      <div class="badges">
+        <span class="badge live">Semana al ${D.date}</span>
+        <span class="badge">${D.venues.length} lugares reales</span>
+        <span class="badge src">Fuente: Google Maps (público)</span>
+      </div>
+    </header>
+    <section class="filters">
+      ${D.hasAreas?`<div class="frow"><span class="flabel">Colonia</span><div id="farea" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>`:''}
+      <div class="frow"><span class="flabel">Categoría</span>
+        <div class="seg" id="fcat"><button data-c="todos" class="active">Todos</button><button data-c="Restaurante">Restaurantes</button><button data-c="Bar">Bares</button></div>
+        <span style="flex:1"></span><span class="count" id="count"></span>
+      </div>
+      <div class="frow"><span class="flabel">Cocina</span><div id="ftipo" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
+    </section>
+    <section class="kpis" id="kpis"></section>
+    ${collecting?`<div class="note">📸 <b>Primera semana (línea base).</b> Ya tienes ${D.venues.length} lugares reales con rating, cocina y ranking. Los <b>movimientos de ranking</b> (quién sube/baja) y los <b>nuevos en tendencia</b> se activan a partir de la <b>próxima semana</b>, cuando haya una segunda foto para comparar. Corre <code>node scrape.js ${D.city}</code> cada semana.</div>`:''}
+    <div class="grid">
+      <div class="card">
+        <h2>Ranking Top</h2>
+        <p class="desc">Mejor posición de cada lugar en su búsqueda de Google Maps${collecting?'':' · con movimiento vs '+D.prevDate}.</p>
+        <div class="rank" id="c-rank"></div>
+      </div>
+      <div class="card">
+        <h2>Mix de cocinas</h2>
+        <p class="desc">Cuántos lugares por tipo y su rating promedio.</p>
+        <div class="rank" id="c-cuis"></div>
+      </div>
+      ${!collecting?`
+      <div class="card"><h2>🚀 Subiendo en el ranking</h2><p class="desc">Ganaron posiciones vs la semana pasada.</p><div class="rank" id="c-up"></div></div>
+      <div class="card"><h2>📉 Bajando</h2><p class="desc">Perdieron posiciones vs la semana pasada.</p><div class="rank" id="c-down"></div></div>
+      `:''}
+      <div class="card ${collecting?'':'wide'}">
+        <h2>Distribución de ratings</h2>
+        <p class="desc">Qué tan bien calificados están los lugares de la selección.</p>
+        <div class="rank" id="c-dist"></div>
+      </div>
+      <div class="card wide">
+        <h2>Detalle por lugar</h2>
+        <p class="desc">Clic en un encabezado para ordenar.</p>
+        <div class="tablewrap"><table id="tbl"><thead><tr>
+          <th class="l" data-k="name">Lugar</th>
+          ${D.hasAreas?'<th class="l" data-k="area">Colonia</th>':''}
+          <th class="l" data-k="tipo">Cocina</th>
+          <th data-k="rating">Rating</th>
+          <th data-k="rank">Ranking</th>
+          <th data-k="rankDelta">Δ Sem</th>
+          <th data-k="pop">Popular.</th>
+          <th class="l" data-k="address">Dirección</th>
+        </tr></thead><tbody id="tbody"></tbody></table></div>
+      </div>
+    </div>
+    <footer>
+      <b>Fuente:</b> páginas públicas de Google Maps (rating, categoría, dirección y posición en el ranking de búsqueda). Recolectado el ${D.date}${D.prevDate?' · comparado con '+D.prevDate:''}. El número exacto de reviews no se incluye porque Google lo bloquea a la recolección automática; el <b>movimiento de ranking</b> es la señal de popularidad usada aquí. Próximas fuentes: OpenTable (saturación) y Reddit (sentimiento).
+    </footer>`;
+
+  // --- filtros ---
+  const chip=(t,a)=>`<button class="chip${a?' active':''}">${t}</button>`;
+  if(D.hasAreas){
+    const fa=document.getElementById('farea');
+    fa.innerHTML=chip('Todas',true)+D.areas.map(a=>chip(a,false)).join('');
+    fa.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.textContent;
+      if(t==='Todas')state.area.clear();else state.area.has(t)?state.area.delete(t):state.area.add(t);
+      [...fa.children].forEach(c=>c.classList.toggle('active',c.textContent==='Todas'?state.area.size===0:state.area.has(c.textContent)));render();});
+  }
+  const ftp=document.getElementById('ftipo');
+  ftp.innerHTML=chip('Todas',true)+D.tipos.map(t=>chip(t,false)).join('');
+  ftp.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.textContent;
+    if(t==='Todas')state.tipo.clear();else state.tipo.has(t)?state.tipo.delete(t):state.tipo.add(t);
+    [...ftp.children].forEach(c=>c.classList.toggle('active',c.textContent==='Todas'?state.tipo.size===0:state.tipo.has(c.textContent)));render();});
+  document.getElementById('fcat').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    state.cat=b.dataset.c;[...e.currentTarget.children].forEach(c=>c.classList.toggle('active',c===b));render();});
+  document.querySelectorAll('#tbl thead th').forEach(th=>th.addEventListener('click',()=>{
+    const k=th.dataset.k;if(state.sort===k)state.dir*=-1;else{state.sort=k;state.dir=(k==='name'||k==='area'||k==='tipo'||k==='address')?1:(k==='rank'?1:-1);}renderTable();}));
+
+  function render(){const f=filtered();
+    document.getElementById('count').textContent=f.length+' lugares';
+    renderKPIs(f);renderRank(f);renderCuis(f);renderDist(f);
+    if(!collecting){renderMovers(f);}
+    renderTable();
+  }
+  function renderKPIs(f){
+    const rated=f.filter(v=>v.rating!=null);
+    const avg=rated.length?rated.reduce((a,v)=>a+v.rating,0)/rated.length:0;
+    const top=[...rated].sort((a,b)=>b.rating-a.rating)[0];
+    const cards=[
+      {l:'Lugares',v:f.length,s:D.hasAreas?[...new Set(f.map(v=>v.area))].length+' colonias':'toda la ciudad'},
+      {l:'Rating prom.',v:avg?avg.toFixed(2)+'★':'—',s:rated.length+' calificados'},
+      {l:'Tipos de cocina',v:[...new Set(f.map(v=>v.tipo))].length,s:'en la selección'},
+      {l:'Mejor calificado',v:top?top.rating.toFixed(1)+'★':'—',s:top?top.name.slice(0,22):''},
+    ];
+    if(!collecting){const movers=f.filter(v=>v.rankDelta>0).length,nw=f.filter(v=>v.isNew).length;
+      cards.push({l:'Subieron',v:movers,s:nw+' nuevos'});}
+    document.getElementById('kpis').innerHTML=cards.map(c=>`<div class="kpi"><div class="kl">${c.l}</div><div class="kv">${c.v}</div><div class="ks">${c.s}</div></div>`).join('');
+  }
+  function rankList(list, valFn, barFn, color){
+    const mx=Math.max(...list.map(barFn),1);
+    return list.map((v,i)=>`<div><div class="rrow"><span class="rnk">${i+1}</span><div style="min-width:0"><div class="rname">${v.name}</div><div class="rmeta">${D.hasAreas?v.area+' · ':''}${v.tipo}</div></div><span class="rval">${valFn(v)}</span>${moverBadge(v)}</div><div class="rbar"><i style="width:${barFn(v)/mx*100}%;background:${color}"></i></div></div>`).join('');
+  }
+  function renderRank(f){
+    const top=[...f].sort((a,b)=>b.pop-a.pop).slice(0,10);
+    document.getElementById('c-rank').innerHTML=rankList(top, v=>stars(v.rating), v=>v.pop, 'var(--accent)');
+  }
+  function renderCuis(f){
+    const by={};f.forEach(v=>{(by[v.tipo]=by[v.tipo]||[]).push(v);});
+    const rows=Object.keys(by).map(t=>{const arr=by[t];const rated=arr.filter(v=>v.rating!=null);return{t,n:arr.length,avg:rated.length?rated.reduce((a,v)=>a+v.rating,0)/rated.length:0};}).sort((a,b)=>b.n-a.n).slice(0,12);
+    const mx=Math.max(...rows.map(r=>r.n),1);
+    document.getElementById('c-cuis').innerHTML=rows.map(r=>`<div><div class="rrow" style="grid-template-columns:1fr auto auto"><div class="rname">${r.t}</div><span class="rval">${r.n}</span><span class="mv flat" style="color:var(--warn)">${r.avg?r.avg.toFixed(2)+'★':''}</span></div><div class="rbar"><i style="width:${r.n/mx*100}%;background:var(--accent2)"></i></div></div>`).join('');
+  }
+  function renderDist(f){
+    const buckets=[['4.8 – 5.0',v=>v.rating>=4.8],['4.5 – 4.7',v=>v.rating>=4.5&&v.rating<4.8],['4.0 – 4.4',v=>v.rating>=4.0&&v.rating<4.5],['3.5 – 3.9',v=>v.rating>=3.5&&v.rating<4.0],['< 3.5',v=>v.rating!=null&&v.rating<3.5]];
+    const rated=f.filter(v=>v.rating!=null);
+    const rows=buckets.map(([lb,fn])=>({lb,n:rated.filter(fn).length}));
+    const mx=Math.max(...rows.map(r=>r.n),1);
+    const cols=['#34D399','#2DD4BF','#F4B740','#FB923C','#FF6B6B'];
+    document.getElementById('c-dist').innerHTML=rows.map((r,i)=>`<div><div class="rrow" style="grid-template-columns:80px 1fr auto"><div class="rmeta" style="color:var(--mid)">${r.lb}</div><div></div><span class="rval">${r.n}</span></div><div class="rbar"><i style="width:${r.n/mx*100}%;background:${cols[i]}"></i></div></div>`).join('');
+  }
+  function renderMovers(f){
+    const up=[...f].filter(v=>v.rankDelta>0).sort((a,b)=>b.rankDelta-a.rankDelta).slice(0,8);
+    const dn=[...f].filter(v=>v.rankDelta<0).sort((a,b)=>a.rankDelta-b.rankDelta).slice(0,8);
+    const mk=(list)=>list.length?list.map((v,i)=>`<div class="rrow" style="grid-template-columns:22px 1fr auto"><span class="rnk">${i+1}</span><div style="min-width:0"><div class="rname">${v.name}</div><div class="rmeta">${D.hasAreas?v.area+' · ':''}${v.tipo} · #${v.rankPrev}→#${v.rank}</div></div>${moverBadge(v)}</div>`).join(''):'<p class="desc">Sin cambios aún.</p>';
+    document.getElementById('c-up').innerHTML=mk(up);
+    document.getElementById('c-down').innerHTML=mk(dn);
+  }
+  function renderTable(){
+    const f=filtered();const k=state.sort,d=state.dir;
+    f.sort((a,b)=>{let x=a[k],y=b[k];if(x==null)x=(typeof y==='number'?1e9:'');if(y==null)y=(typeof x==='number'?1e9:'');if(typeof x==='string')return x.localeCompare(y)*d;return(x-y)*d;});
+    document.querySelectorAll('#tbl thead th').forEach(th=>{th.classList.remove('up','down');if(th.dataset.k===k)th.classList.add(d>0?'up':'down');});
+    document.getElementById('tbody').innerHTML=f.map(v=>`<tr>
+      <td class="name">${v.name}</td>
+      ${D.hasAreas?`<td class="l"><span class="chip2">${v.area}</span></td>`:''}
+      <td class="l"><span class="chip2">${v.tipo}</span></td>
+      <td>${stars(v.rating)}</td><td>#${v.rank}</td><td>${moverBadge(v)}</td><td><b>${v.pop}</b></td>
+      <td class="l" style="font-family:var(--sans);color:var(--mid);white-space:normal;max-width:220px">${v.address||'—'}</td></tr>`).join('');
+  }
+  render();
+}
+</script>
